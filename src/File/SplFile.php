@@ -1,6 +1,6 @@
 <?php
 /**
- * Volcanus libraries for PHP 8.1~
+ * Volcanus libraries for PHP 8.3~
  *
  * @copyright k-holy <k.holy74@gmail.com>
  * @license The MIT License (MIT)
@@ -51,7 +51,7 @@ class SplFile implements FileInterface
      * @param string|null $clientFilename アップロードされたファイルの元のファイル名
      * @param int|null $error アップロードエラーコード
      */
-    public function __construct(\SplFileInfo $file, string $clientFilename = null, int $error = null)
+    public function __construct(\SplFileInfo $file, ?string $clientFilename = null, ?int $error = null)
     {
         $this->error = ($error === null) ? \UPLOAD_ERR_OK : $error;
         if ($this->error === \UPLOAD_ERR_OK && !is_file($file->getPathname())) {
@@ -125,7 +125,10 @@ class SplFile implements FileInterface
      */
     public function getClientExtension(): ?string
     {
-        return pathinfo($this->clientFilename, \PATHINFO_EXTENSION);
+        if ($this->clientFilename !== null) {
+            return pathinfo($this->clientFilename, \PATHINFO_EXTENSION);
+        }
+        return null;
     }
 
     /**
@@ -155,16 +158,7 @@ class SplFile implements FileInterface
      */
     public function isImage(): bool
     {
-        // 空のファイル等で警告が発生する可能性があるため、エラー検出レベルを一時的に変更して対応する
-        $errorLevel = error_reporting();
-        $errorLevelChanged = ($errorLevel & E_NOTICE);
-        if ($errorLevelChanged) {
-            error_reporting($errorLevel ^ E_NOTICE);
-        }
         $imageInfo = $this->getImageInfo();
-        if ($errorLevelChanged) {
-            error_reporting($errorLevel);
-        }
         return (is_array($imageInfo) && isset($imageInfo[2]));
     }
 
@@ -175,10 +169,11 @@ class SplFile implements FileInterface
      */
     public function getImageInfo(): mixed
     {
-        if ($this->file->isFile()) {
-            return getimagesize($this->file->getPathname());
+        if (!$this->file->isFile() || $this->file->getSize() === 0) {
+            return false;
         }
-        return false;
+        // 空や破損したファイル等で発生するPHP警告を抑制する
+        return @getimagesize($this->file->getPathname());
     }
 
     /**

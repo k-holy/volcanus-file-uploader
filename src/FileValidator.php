@@ -1,6 +1,6 @@
 <?php
 /**
- * Volcanus libraries for PHP 8.1~
+ * Volcanus libraries for PHP 8.3~
  *
  * @copyright k-holy <k.holy74@gmail.com>
  * @license The MIT License (MIT)
@@ -118,7 +118,7 @@ class FileValidator
                             break;
                         // 数値または数値 + 単位(K|M|G|T|P|E|Z|Y)
                         case 'maxFilesize':
-                            if (!is_int($value) && !preg_match('/\A(\d+)(K|M|G|T|P|E|Z|Y?)\z/i', $value)) {
+                            if (!is_int($value) && (!is_string($value) || !preg_match('/\A(\d+)(K|M|G|T|P|E|Z|Y?)\z/i', $value))) {
                                 throw new \InvalidArgumentException(
                                     sprintf('The config parameter "%s" accepts numeric or string.', $name));
                             }
@@ -141,7 +141,7 @@ class FileValidator
      * @param string|null $name エラー種別 (例外のクラス名に対応) uploader | notFound | filesize | filename | filesize | extension | imageType | imageWidth | imageHeight
      * @return bool
      */
-    public function hasError(string $name = null): bool
+    public function hasError(?string $name = null): bool
     {
         if ($name === null) {
             return (count($this->errors) > 0);
@@ -188,7 +188,7 @@ class FileValidator
                 $this->errors['filesize'] = 1;
                 if ($throwExceptionOnValidate) {
                     throw new FilesizeException(
-                        sprintf('The uploaded file is larger than upload_max_filesize:%d.', ini_get('upload_max_filesize'))
+                        sprintf('The uploaded file is larger than upload_max_filesize:%s.', ini_get('upload_max_filesize'))
                     );
                 }
                 return false;
@@ -279,11 +279,11 @@ class FileValidator
             $filesize = sprintf('%u', $filesize);
         }
         if ($this->config('enableGmp')) {
-            if (0 <= gmp_cmp(gmp_init($maxBytes, 10), gmp_init($filesize, 10))) {
+            if (0 <= gmp_cmp(gmp_init((string)$maxBytes, 10), gmp_init((string)$filesize, 10))) {
                 return true;
             }
         } elseif ($this->config('enableBcmath')) {
-            if (0 <= bccomp($maxBytes, $filesize)) {
+            if (0 <= bccomp((string)$maxBytes, (string)$filesize)) {
                 return true;
             }
         } elseif ($filesize <= $maxBytes) {
@@ -356,8 +356,8 @@ class FileValidator
         if (!$file->isImage()) {
             return null;
         }
-        $extension = $file->getClientExtension();
-        $mimeType = $file->getMimeType();
+        $extension = (string)$file->getClientExtension();
+        $mimeType = (string)$file->getMimeType();
         $imageType = $this->getImageType($file);
         if (is_int($imageType)) {
             switch (strtolower($extension)) {
@@ -470,13 +470,13 @@ class FileValidator
             return false;
         }
         if (isset($matches[2])) {
-            $index = array_search(sprintf('%sB', $matches[2]), ['B', 'KB', 'MB', 'GB', 'TB', 'PB', 'EB', 'ZB', 'YB']);
+            $index = (int)array_search(sprintf('%sB', strtoupper($matches[2])), ['B', 'KB', 'MB', 'GB', 'TB', 'PB', 'EB', 'ZB', 'YB'], true);
             if ($this->config('enableGmp')) {
-                return gmp_strval(gmp_mul(gmp_init($matches[1], 10), gmp_pow(gmp_init(1024, 10), (int)$index)), 10);
+                return gmp_strval(gmp_mul(gmp_init($matches[1], 10), gmp_pow(gmp_init(1024, 10), $index)), 10);
             } elseif ($this->config('enableBcmath')) {
-                return bcmul($matches[1], bcpow(1024, (int)$index));
+                return bcmul($matches[1], bcpow('1024', (string)$index));
             } else {
-                return $matches[1] * pow(1024, (int)$index);
+                return $matches[1] * pow(1024, $index);
             }
         }
         return $matches[1];

@@ -1,6 +1,6 @@
 <?php
 /**
- * Volcanus libraries for PHP 8.1~
+ * Volcanus libraries for PHP 8.3~
  *
  * @copyright k-holy <k.holy74@gmail.com>
  * @license The MIT License (MIT)
@@ -82,7 +82,7 @@ class Psr7UploadedFile implements FileInterface
     {
         if ($this->mimeType === null && $this->isValid()) {
             $getMimeType = new \finfo(\FILEINFO_MIME_TYPE);
-            $mimeType = $getMimeType->buffer($this->getBuffer());
+            $mimeType = $getMimeType->buffer((string)$this->getBuffer());
             if ($mimeType !== false) {
                 $this->mimeType = $mimeType;
             }
@@ -107,7 +107,11 @@ class Psr7UploadedFile implements FileInterface
      */
     public function getClientExtension(): ?string
     {
-        return pathinfo($this->getClientFilename(), \PATHINFO_EXTENSION);
+        $clientFilename = $this->getClientFilename();
+        if ($clientFilename !== null) {
+            return pathinfo($clientFilename, \PATHINFO_EXTENSION);
+        }
+        return null;
     }
 
     /**
@@ -137,16 +141,7 @@ class Psr7UploadedFile implements FileInterface
      */
     public function isImage(): bool
     {
-        // 空のファイル等で警告が発生する可能性があるため、エラー検出レベルを一時的に変更して対応する
-        $errorLevel = error_reporting();
-        $errorLevelChanged = ($errorLevel & E_NOTICE);
-        if ($errorLevelChanged) {
-            error_reporting($errorLevel ^ E_NOTICE);
-        }
         $imageInfo = $this->getImageInfo();
-        if ($errorLevelChanged) {
-            error_reporting($errorLevel);
-        }
         return (is_array($imageInfo) && isset($imageInfo[2]));
     }
 
@@ -157,10 +152,15 @@ class Psr7UploadedFile implements FileInterface
      */
     public function getImageInfo(): mixed
     {
-        if ($this->isValid()) {
-            return getimagesizefromstring($this->getBuffer());
+        if (!$this->isValid()) {
+            return false;
         }
-        return false;
+        $buffer = $this->getBuffer();
+        if ($buffer === null || $buffer === '') {
+            return false;
+        }
+        // 破損したファイル等で発生するPHP警告を抑制する
+        return @getimagesizefromstring($buffer);
     }
 
     /**
@@ -196,10 +196,14 @@ class Psr7UploadedFile implements FileInterface
     public function getContent(): string
     {
         try {
-            return $this->getBuffer();
+            $buffer = $this->getBuffer();
         } catch (\Exception $e) {
             throw new FilepathException('The file could not get content', 0, $e);
         }
+        if ($buffer === null) {
+            throw new FilepathException('The file could not get content');
+        }
+        return $buffer;
     }
 
     /**
@@ -221,7 +225,18 @@ class Psr7UploadedFile implements FileInterface
     private function getStream(): StreamInterface
     {
         if ($this->stream === null) {
-            $this->stream = $this->file->getStream();
+            // PSR-7実装がファイルを開く際に発生させるPHP警告を例外に変換し、警告として出力されないようにする
+            set_error_handler(static function (int $errno, string $errstr, string $errfile = '', int $errline = 0): bool {
+                if (!(error_reporting() & $errno)) {
+                    return false;
+                }
+                throw new \ErrorException($errstr, 0, $errno, $errfile, $errline);
+            }, \E_WARNING);
+            try {
+                $this->stream = $this->file->getStream();
+            } finally {
+                restore_error_handler();
+            }
         }
         return $this->stream;
     }

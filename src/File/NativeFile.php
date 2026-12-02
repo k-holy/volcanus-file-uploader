@@ -1,6 +1,6 @@
 <?php
 /**
- * Volcanus libraries for PHP 8.1~
+ * Volcanus libraries for PHP 8.3~
  *
  * @copyright k-holy <k.holy74@gmail.com>
  * @license The MIT License (MIT)
@@ -60,15 +60,13 @@ class NativeFile implements FileInterface
 
         $this->error = (!array_key_exists('error', $file)) ? \UPLOAD_ERR_OK : $file['error'];
 
-        if ($this->error === \UPLOAD_ERR_OK && !is_file($this->path)) {
+        if ($this->error === \UPLOAD_ERR_OK && ($this->path === null || !is_file($this->path))) {
             throw new \InvalidArgumentException(
                 sprintf('The file "%s" is not a file.', $this->path)
             );
         }
 
-        if (array_key_exists('name', $file)) {
-            $this->clientFilename = $file['name'];
-        }
+        $this->clientFilename = $file['name'] ?? null;
 
         $this->size = null;
         $this->mimeType = null;
@@ -157,7 +155,7 @@ class NativeFile implements FileInterface
      */
     public function isValid(): bool
     {
-        return ($this->error === \UPLOAD_ERR_OK && is_file($this->path));
+        return ($this->error === \UPLOAD_ERR_OK && $this->path !== null && is_file($this->path));
     }
 
     /**
@@ -167,16 +165,7 @@ class NativeFile implements FileInterface
      */
     public function isImage(): bool
     {
-        // 空のファイル等で警告が発生する可能性があるため、エラー検出レベルを一時的に変更して対応する
-        $errorLevel = error_reporting();
-        $errorLevelChanged = ($errorLevel & E_NOTICE);
-        if ($errorLevelChanged) {
-            error_reporting($errorLevel ^ E_NOTICE);
-        }
         $imageInfo = $this->getImageInfo();
-        if ($errorLevelChanged) {
-            error_reporting($errorLevel);
-        }
         return (is_array($imageInfo) && isset($imageInfo[2]));
     }
 
@@ -187,10 +176,11 @@ class NativeFile implements FileInterface
      */
     public function getImageInfo(): mixed
     {
-        if (is_file($this->path)) {
-            return getimagesize($this->path);
+        if ($this->path === null || !is_file($this->path) || filesize($this->path) === 0) {
+            return false;
         }
-        return false;
+        // 空や破損したファイル等で発生するPHP警告を抑制する
+        return @getimagesize($this->path);
     }
 
     /**
@@ -227,7 +217,7 @@ class NativeFile implements FileInterface
      */
     public function getContent(): string
     {
-        if (!is_file($this->path) || !is_readable($this->path)) {
+        if ($this->path === null || !is_file($this->path) || !is_readable($this->path)) {
             throw new FilepathException(
                 sprintf('The file "%s" could not read', $this->path)
             );

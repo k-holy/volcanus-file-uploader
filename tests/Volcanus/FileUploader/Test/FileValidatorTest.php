@@ -1,6 +1,6 @@
 <?php
 /**
- * Volcanus libraries for PHP 8.1~
+ * Volcanus libraries for PHP 8.3~
  *
  * @copyright k-holy <k.holy74@gmail.com>
  * @license The MIT License (MIT)
@@ -8,6 +8,7 @@
 
 namespace Volcanus\FileUploader\Test;
 
+use PHPUnit\Framework\Attributes\RequiresPhpExtension;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Volcanus\FileUploader\Exception\ExtensionException;
@@ -222,6 +223,13 @@ class FileValidatorTest extends TestCase
         $validator->config('maxFilesize', '無効な引数');
     }
 
+    public function testConfigRaiseExceptionWhenMaxFilesizeIsNotIntOrString()
+    {
+        $this->expectException(\InvalidArgumentException::class);
+        $validator = new FileValidator();
+        $validator->config('maxFilesize', [1024]);
+    }
+
     public function testConfigRaiseExceptionWhenThrowExceptionOnValidateIsNotBool()
     {
         $this->expectException(\InvalidArgumentException::class);
@@ -256,7 +264,7 @@ class FileValidatorTest extends TestCase
         $file = $this->createMock(FileInterface::class);
         $file->expects($this->once())
             ->method('getError')
-            ->will($this->returnValue(\UPLOAD_ERR_OK));
+            ->willReturn(\UPLOAD_ERR_OK);
 
         $this->assertTrue($validator->validateUploadError($file));
     }
@@ -272,7 +280,7 @@ class FileValidatorTest extends TestCase
         $file = $this->createMock(FileInterface::class);
         $file->expects($this->once())
             ->method('getError')
-            ->will($this->returnValue(\UPLOAD_ERR_NO_FILE));
+            ->willReturn(\UPLOAD_ERR_NO_FILE);
 
         $validator->validateUploadError($file);
     }
@@ -287,7 +295,7 @@ class FileValidatorTest extends TestCase
         $file = $this->createMock(FileInterface::class);
         $file->expects($this->once())
             ->method('getError')
-            ->will($this->returnValue(\UPLOAD_ERR_NO_FILE));
+            ->willReturn(\UPLOAD_ERR_NO_FILE);
 
         $this->assertFalse($validator->validateUploadError($file));
         $this->assertTrue($validator->hasError('notFound'));
@@ -304,7 +312,7 @@ class FileValidatorTest extends TestCase
         $file = $this->createMock(FileInterface::class);
         $file->expects($this->once())
             ->method('getError')
-            ->will($this->returnValue(\UPLOAD_ERR_INI_SIZE));
+            ->willReturn(\UPLOAD_ERR_INI_SIZE);
 
         $validator->validateUploadError($file);
     }
@@ -319,7 +327,7 @@ class FileValidatorTest extends TestCase
         $file = $this->createMock(FileInterface::class);
         $file->expects($this->once())
             ->method('getError')
-            ->will($this->returnValue(\UPLOAD_ERR_INI_SIZE));
+            ->willReturn(\UPLOAD_ERR_INI_SIZE);
 
         $this->assertFalse($validator->validateUploadError($file));
         $this->assertTrue($validator->hasError('filesize'));
@@ -336,7 +344,7 @@ class FileValidatorTest extends TestCase
         $file = $this->createMock(FileInterface::class);
         $file->expects($this->once())
             ->method('getError')
-            ->will($this->returnValue(\UPLOAD_ERR_FORM_SIZE));
+            ->willReturn(\UPLOAD_ERR_FORM_SIZE);
 
         $validator->validateUploadError($file);
     }
@@ -351,7 +359,7 @@ class FileValidatorTest extends TestCase
         $file = $this->createMock(FileInterface::class);
         $file->expects($this->once())
             ->method('getError')
-            ->will($this->returnValue(\UPLOAD_ERR_FORM_SIZE));
+            ->willReturn(\UPLOAD_ERR_FORM_SIZE);
 
         $this->assertFalse($validator->validateUploadError($file));
         $this->assertTrue($validator->hasError('filesize'));
@@ -368,7 +376,7 @@ class FileValidatorTest extends TestCase
         $file = $this->createMock(FileInterface::class);
         $file->expects($this->once())
             ->method('getError')
-            ->will($this->returnValue(\UPLOAD_ERR_PARTIAL));
+            ->willReturn(\UPLOAD_ERR_PARTIAL);
 
         $validator->validateUploadError($file);
     }
@@ -383,7 +391,7 @@ class FileValidatorTest extends TestCase
         $file = $this->createMock(FileInterface::class);
         $file->expects($this->once())
             ->method('getError')
-            ->will($this->returnValue(\UPLOAD_ERR_PARTIAL));
+            ->willReturn(\UPLOAD_ERR_PARTIAL);
 
         $this->assertFalse($validator->validateUploadError($file));
         $this->assertTrue($validator->hasError('uploader'));
@@ -399,7 +407,7 @@ class FileValidatorTest extends TestCase
         $file = $this->createMock(FileInterface::class);
         $file->expects($this->once())
             ->method('getClientFilename')
-            ->will($this->returnValue('テスト.jpg'));
+            ->willReturn('テスト.jpg');
 
         $this->assertTrue($validator->validateFilename($file));
     }
@@ -428,7 +436,7 @@ class FileValidatorTest extends TestCase
         $file = $this->createMock(FileInterface::class);
         $file->expects($this->once())
             ->method('getClientFilename')
-            ->will($this->returnValue("\0xfc\xbf\xbf\xbf\xbf\xbf" . '.jpg'));
+            ->willReturn("\0xfc\xbf\xbf\xbf\xbf\xbf" . '.jpg');
 
         $validator->validateFilename($file);
     }
@@ -444,7 +452,7 @@ class FileValidatorTest extends TestCase
         $file = $this->createMock(FileInterface::class);
         $file->expects($this->once())
             ->method('getClientFilename')
-            ->will($this->returnValue("\0xfc\xbf\xbf\xbf\xbf\xbf" . '.jpg'));
+            ->willReturn("\0xfc\xbf\xbf\xbf\xbf\xbf" . '.jpg');
 
         $this->assertFalse($validator->validateFilename($file));
         $this->assertTrue($validator->hasError('filename'));
@@ -460,7 +468,7 @@ class FileValidatorTest extends TestCase
         $file = $this->createMock(FileInterface::class);
         $file->expects($this->once())
             ->method('getClientFilename')
-            ->will($this->returnValue(null));
+            ->willReturn(null);
 
         $this->assertNull($validator->validateFilename($file));
     }
@@ -475,7 +483,7 @@ class FileValidatorTest extends TestCase
         $file = $this->createMock(FileInterface::class);
         $file->expects($this->once())
             ->method('getClientFilename')
-            ->will($this->returnValue(''));
+            ->willReturn('');
 
         $this->assertNull($validator->validateFilename($file));
     }
@@ -492,11 +500,12 @@ class FileValidatorTest extends TestCase
         $file = $this->createMock(FileInterface::class);
         $file->expects($this->once())
             ->method('getSize')
-            ->will($this->returnValue(2147483647));
+            ->willReturn(2147483647);
 
         $this->assertTrue($validator->validateFilesize($file));
     }
 
+    #[RequiresPhpExtension('gmp')]
     public function testValidateFilesizeByGmp()
     {
         $validator = new FileValidator([
@@ -509,11 +518,12 @@ class FileValidatorTest extends TestCase
         $file = $this->createMock(FileInterface::class);
         $file->expects($this->once())
             ->method('getSize')
-            ->will($this->returnValue(2147483647));
+            ->willReturn(2147483647);
 
         $this->assertTrue($validator->validateFilesize($file));
     }
 
+    #[RequiresPhpExtension('bcmath')]
     public function testValidateFilesizeByBcMath()
     {
         $validator = new FileValidator([
@@ -526,7 +536,62 @@ class FileValidatorTest extends TestCase
         $file = $this->createMock(FileInterface::class);
         $file->expects($this->once())
             ->method('getSize')
-            ->will($this->returnValue(2147483647));
+            ->willReturn(2147483647);
+
+        $this->assertTrue($validator->validateFilesize($file));
+    }
+
+    public function testValidateFilesizeWithLowerCaseUnit()
+    {
+        $validator = new FileValidator([
+            'maxFilesize' => '1k',
+            'enableGmp' => false,
+            'enableBcmath' => false,
+            'throwExceptionOnValidate' => false,
+        ]);
+
+        /** @var $file FileInterface|MockObject */
+        $file = $this->createMock(FileInterface::class);
+        $file->expects($this->exactly(2))
+            ->method('getSize')
+            ->willReturnOnConsecutiveCalls(1024, 1025);
+
+        $this->assertTrue($validator->validateFilesize($file));
+        $this->assertFalse($validator->validateFilesize($file));
+    }
+
+    #[RequiresPhpExtension('gmp')]
+    public function testValidateFilesizeWithLowerCaseUnitByGmp()
+    {
+        $validator = new FileValidator([
+            'maxFilesize' => '2g',
+            'enableGmp' => true,
+            'enableBcmath' => false,
+        ]);
+
+        /** @var $file FileInterface|MockObject */
+        $file = $this->createMock(FileInterface::class);
+        $file->expects($this->once())
+            ->method('getSize')
+            ->willReturn(2147483647);
+
+        $this->assertTrue($validator->validateFilesize($file));
+    }
+
+    #[RequiresPhpExtension('bcmath')]
+    public function testValidateFilesizeWithLowerCaseUnitByBcMath()
+    {
+        $validator = new FileValidator([
+            'maxFilesize' => '2g',
+            'enableGmp' => false,
+            'enableBcmath' => true,
+        ]);
+
+        /** @var $file FileInterface|MockObject */
+        $file = $this->createMock(FileInterface::class);
+        $file->expects($this->once())
+            ->method('getSize')
+            ->willReturn(2147483647);
 
         $this->assertTrue($validator->validateFilesize($file));
     }
@@ -543,7 +608,7 @@ class FileValidatorTest extends TestCase
         $file = $this->createMock(FileInterface::class);
         $file->expects($this->once())
             ->method('getSize')
-            ->will($this->returnValue(-1));
+            ->willReturn(-1);
 
         $this->assertTrue($validator->validateFilesize($file));
     }
@@ -558,7 +623,7 @@ class FileValidatorTest extends TestCase
         $file = $this->createMock(FileInterface::class);
         $file->expects($this->once())
             ->method('getSize')
-            ->will($this->returnValue(null));
+            ->willReturn(null);
 
         $this->assertNull($validator->validateFilesize($file));
     }
@@ -573,7 +638,7 @@ class FileValidatorTest extends TestCase
         $file = $this->createMock(FileInterface::class);
         $file->expects($this->once())
             ->method('getSize')
-            ->will($this->returnValue(0));
+            ->willReturn(0);
 
         $this->assertNull($validator->validateFilesize($file));
     }
@@ -602,7 +667,7 @@ class FileValidatorTest extends TestCase
         $file = $this->createMock(FileInterface::class);
         $file->expects($this->once())
             ->method('getSize')
-            ->will($this->returnValue(1025));
+            ->willReturn(1025);
 
         $validator->validateFilesize($file);
     }
@@ -618,7 +683,7 @@ class FileValidatorTest extends TestCase
         $file = $this->createMock(FileInterface::class);
         $file->expects($this->once())
             ->method('getSize')
-            ->will($this->returnValue(1025));
+            ->willReturn(1025);
 
         $this->assertFalse($validator->validateFilesize($file));
         $this->assertTrue($validator->hasError('filesize'));
@@ -677,7 +742,7 @@ class FileValidatorTest extends TestCase
         $file = $this->createMock(FileInterface::class);
         $file->expects($this->once())
             ->method('getClientExtension')
-            ->will($this->returnValue(null));
+            ->willReturn(null);
 
         $this->assertNull($validator->validateExtension($file));
     }
@@ -692,7 +757,7 @@ class FileValidatorTest extends TestCase
         $file = $this->createMock(FileInterface::class);
         $file->expects($this->once())
             ->method('getClientExtension')
-            ->will($this->returnValue(''));
+            ->willReturn('');
 
         $this->assertNull($validator->validateExtension($file));
     }
@@ -911,7 +976,7 @@ class FileValidatorTest extends TestCase
         $file = $this->createMock(FileInterface::class);
         $file->expects($this->once())
             ->method('getError')
-            ->will($this->returnValue(\UPLOAD_ERR_NO_FILE));
+            ->willReturn(\UPLOAD_ERR_NO_FILE);
 
         $validator->validateUploadError($file);
         $this->assertTrue($validator->hasError());
