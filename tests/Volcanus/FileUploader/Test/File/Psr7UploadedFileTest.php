@@ -1,6 +1,6 @@
 <?php
 /**
- * Volcanus libraries for PHP 8.1~
+ * Volcanus libraries for PHP 8.3~
  *
  * @copyright k-holy <k.holy74@gmail.com>
  * @license The MIT License (MIT)
@@ -108,6 +108,22 @@ class Psr7UploadedFileTest extends TestCase
         );
 
         $this->assertEquals('jpg', $file->getClientExtension());
+    }
+
+    public function testGetClientExtensionReturnNullWhenClientFilenameIsNull()
+    {
+        $path = realpath(__DIR__ . '/../Fixtures/this-is.jpg');
+
+        $file = new Psr7UploadedFile(
+            new UploadedFile(
+                $path,
+                filesize($path),
+                \UPLOAD_ERR_OK
+            )
+        );
+
+        $this->assertNull($file->getClientFilename());
+        $this->assertNull($file->getClientExtension());
     }
 
     public function testGetError()

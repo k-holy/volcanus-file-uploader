@@ -1,6 +1,6 @@
 <?php
 /**
- * Volcanus libraries for PHP 8.1~
+ * Volcanus libraries for PHP 8.3~
  *
  * @copyright k-holy <k.holy74@gmail.com>
  * @license The MIT License (MIT)
@@ -265,7 +265,7 @@ class SymfonyFileTest extends TestCase
             ->getMock();
         $uploadedFile->expects($this->once())
             ->method('isValid')
-            ->will($this->returnValue(true));
+            ->willReturn(true);
         $uploadedFile->expects($this->any())
             ->method('move')
             ->will($this->throwException(

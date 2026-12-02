@@ -1,6 +1,6 @@
 <?php
 /**
- * Volcanus libraries for PHP 8.1~
+ * Volcanus libraries for PHP 8.3~
  *
  * @copyright k-holy <k.holy74@gmail.com>
  * @license The MIT License (MIT)
@@ -103,6 +103,18 @@ class NativeFileTest extends TestCase
         ]);
 
         $this->assertEquals('jpg', $file->getClientExtension());
+    }
+
+    public function testGetClientFilenameAndExtensionReturnNullWhenNameIsNotSet()
+    {
+        $path = realpath(__DIR__ . '/../Fixtures/this-is.jpg');
+
+        $file = new NativeFile([
+            'tmp_name' => $path,
+        ]);
+
+        $this->assertNull($file->getClientFilename());
+        $this->assertNull($file->getClientExtension());
     }
 
     public function testGetError()

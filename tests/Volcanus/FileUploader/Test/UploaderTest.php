@@ -1,6 +1,6 @@
 <?php
 /**
- * Volcanus libraries for PHP 8.1~
+ * Volcanus libraries for PHP 8.3~
  *
  * @copyright k-holy <k.holy74@gmail.com>
  * @license The MIT License (MIT)
@@ -144,7 +144,7 @@ class UploaderTest extends TestCase
         $validator = $this->createMock(FileValidator::class);
         $validator->expects($this->once())
             ->method('validateUploadError')
-            ->will($this->returnValue(true));
+            ->willReturn(true);
 
         $uploader = new Uploader();
 
@@ -281,6 +281,7 @@ class UploaderTest extends TestCase
 
         $this->assertFileDoesNotExist($file->getPath());
         $this->assertFileExists($movedPath);
+        $this->assertMatchesRegularExpression('/\A[0-9a-f]{40}\.jpg\z/', basename($movedPath));
     }
 
     public function testMoveRaiseExceptionWhenMoveDirectoryIsNotSpecified()
