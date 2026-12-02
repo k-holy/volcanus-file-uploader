@@ -1,6 +1,6 @@
 <?php
 /**
- * Volcanus libraries for PHP 8.1~
+ * Volcanus libraries for PHP 8.3~
  *
  * @copyright k-holy <k.holy74@gmail.com>
  * @license The MIT License (MIT)
@@ -161,19 +161,20 @@ class Uploader
     public function move(FileInterface $file): string
     {
         $moveDirectory = (string)$this->config('moveDirectory');
-        if (!isset($moveDirectory) || strlen($moveDirectory) === 0) {
+        if ($moveDirectory === '') {
             throw new UploaderException('moveDirectory is not specified.');
         }
         $moveRetry = (int)$this->config('moveRetry');
-        if (!isset($moveRetry) || $moveRetry === 0) {
+        if ($moveRetry === 0) {
             throw new UploaderException('moveRetry is not specified.');
         }
         if ($file->isValid()) {
             $this->prepareMove($moveDirectory);
-            $extension = $file->getClientExtension();
+            $extension = (string)$file->getClientExtension();
             while ($moveRetry > 0) {
-                $filename = sha1(uniqid(mt_rand(), true));
-                if (strlen($extension) >= 1) {
+                // 推測困難なファイル名を生成する (従来と同じ16進数40桁)
+                $filename = bin2hex(random_bytes(20));
+                if ($extension !== '') {
                     $filename .= '.' . $extension;
                 }
                 try {
